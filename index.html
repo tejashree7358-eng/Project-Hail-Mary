@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Hail Mary</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,400&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <style>
+        /* CSS Variables */
+        :root {
+            --black: #000005;
+            --cyan: #00FFD1;
+            --amber: #FFB347;
+            --white: #E8F4FD;
+            --astrophage: #FF6B1A;
+            --glass-bg: rgba(0, 255, 209, 0.05);
+            --glass-border: rgba(0, 255, 209, 0.2);
+        }
+
+        /* Reset & Basics */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none; /* Custom cursor */
+        }
+
+        body {
+            background-color: var(--black);
+            color: var(--white);
+            font-family: 'Crimson Pro', serif;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        h1, h2, h3, h4, h5, h6, .display-font {
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--black);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--astrophage);
+            border-radius: 4px;
+        }
+
+        /* Custom Cursor */
+        #cursor {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 12px;
+            height: 12px;
+            background: var(--cyan);
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            z-index: 9999;
+            box-shadow: 0 0 20px var(--cyan), 0 0 40px var(--cyan);
+            transition: width 0.2s, height 0.2s, background-color 0.2s;
+        }
+        #cursor.hovered {
+            width: 24px;
+            height: 24px;
+            background: var(--astrophage);
+            box-shadow: 0 0 20px var(--astrophage), 0 0 40px var(--astrophage);
+        }
+
+        /* Backgrounds */
+        #bg-stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            pointer-events: none;
+        }
+        
+        #three-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        main {
+            position: relative;
+            z-index: 10;
+        }
+
+        section {
+            min-height: 100vh;
+            width: 100vw;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4rem;
+        }
+
+        /* Loading Screen (Star Wars Crawl) */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            z-index: 10000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 400px;
+            overflow: hidden;
+        }
+
+        .crawl-container {
+            width: 80%;
+            max-width: 800px;
+            height: 100vh;
+            position: relative;
+            transform-origin: 50% 100%;
+            transform: rotateX(25deg);
+        }
+
+        .crawl-text {
+            position: absolute;
+            top: 100%;
+            color: var(--cyan);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            text-align: justify;
+            line-height: 1.5;
+            animation: crawl 20s linear forwards;
+            text-shadow: 0 0 10px var(--cyan);
+        }
+
+        @keyframes crawl {
+            0% { top: 100%; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: -100%; opacity: 0; }
+        }
+
+        /* Section 1: Hero */
+        #hero {
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .eyes-clip {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 15;
+            clip-path: polygon(0 49%, 100% 49%, 100% 51%, 0 51%);
+        }
+
+        .hero-content {
+            z-index: 20;
+            text-align: center;
+            opacity: 0;
+        }
+
+        .hero-title {
+            font-size: 4rem;
+            color: var(--white);
+            margin-bottom: 1rem;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+
+        .hero-subtitle {
+            font-size: 1.5rem;
+            color: var(--cyan);
+            margin-bottom: 3rem;
+            min-height: 2em; /* For typing effect */
+        }
+
+        .cta-btn {
+            background: transparent;
+            border: 2px solid var(--astrophage);
+            color: var(--astrophage);
+            padding: 1rem 2rem;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            border-radius: 4px;
+            box-shadow: 0 0 15px rgba(255, 107, 26, 0.3), inset 0 0 15px rgba(255, 107, 26, 0.3);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-btn:hover {
+            background: var(--astrophage);
+            color: var(--black);
+            box-shadow: 0 0 30px rgba(255, 107, 26, 0.8), inset 0 0 30px rgba(255, 107, 26, 0.8);
+        }
+
+        /* Section 1.5: Grace Descends */
+        #grace-descends {
+            height: 400vh;
+            padding: 0;
+            display: block; /* Overrides default section flex */
+            position: relative;
+            z-index: 15; /* Above canvas background */
+        }
+
+        .grace-sticky {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            background-color: transparent;
+        }
+
+        #astrophage-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        .grace-vignette {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            box-shadow: inset 0 0 0px 0px rgba(255, 107, 26, 0);
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .grace-container {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 100vh;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .tether {
+            width: 2px;
+            height: 0;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.5), rgba(255,255,255,0));
+            transform-origin: top;
+        }
+
+        .grace-svg {
+            width: 120px;
+            height: 180px;
+            filter: drop-shadow(0 0 10px rgba(0, 255, 209, 0.8));
+            opacity: 0;
+            transform-origin: center center;
+            margin-top: 10px;
+        }
+
+        #chest-light {
+            animation: chestPulse 1.5s infinite alternate;
+            filter: drop-shadow(0 0 10px var(--amber));
+        }
+        @keyframes chestPulse {
+            0% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+
+        .grace-text {
+            position: absolute;
+            bottom: 15%;
+            left: 50%;
+            transform: translate(-50%, 30px);
+            font-family: 'Crimson Pro', serif;
+            font-size: 2.5rem;
+            color: var(--amber);
+            text-align: center;
+            opacity: 0;
+            text-shadow: 0 0 20px var(--astrophage), 0 0 40px var(--astrophage);
+            z-index: 20;
+            width: 80%;
+            pointer-events: none;
+        }
+
+        .astrophage-glow {
+            position: absolute;
+            bottom: -50vh;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150vw;
+            height: 100vh;
+            background: radial-gradient(ellipse at center, rgba(255, 107, 26, 1) 0%, rgba(255, 179, 71, 0.8) 40%, transparent 70%);
+            z-index: 2;
+            opacity: 0;
+            mix-blend-mode: screen;
+        }
+
+        /* Section 2: Mission */
+        #mission {
+            justify-content: flex-start;
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            padding: 2rem;
+            border-radius: 12px;
+            width: 400px;
+            transform: translateX(-100px);
+            opacity: 0;
+        }
+
+        .glass-panel h2 {
+            color: var(--amber);
+            margin-bottom: 1rem;
+            font-size: 2rem;
+        }
+
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 0.5rem;
+        }
+
+        .data-value {
+            color: var(--astrophage);
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+        }
+
+        /* Section 3: Ship */
+        #ship {
+            justify-content: flex-end;
+        }
+
+        .hotspot-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .hotspot {
+            position: absolute;
+            background: rgba(0, 255, 209, 0.2);
+            border: 1px solid var(--cyan);
+            color: var(--cyan);
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            pointer-events: auto;
+            opacity: 0;
+            transform: translateY(20px);
+            backdrop-filter: blur(5px);
+        }
+        
+        .hotspot::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: -20px;
+            width: 10px;
+            height: 1px;
+            background: var(--cyan);
+        }
+
+        /* Section 4: Rocky */
+        #rocky {
+            display: flex;
+            padding: 0;
+            flex-direction: row;
+        }
+
+        .split {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 4rem;
+            position: relative;
+        }
+
+        .split-human {
+            background: linear-gradient(90deg, rgba(0,0,5,1) 0%, rgba(0,0,20,0.8) 100%);
+            border-right: 1px solid var(--glass-border);
+        }
+
+        .split-alien {
+            background: linear-gradient(270deg, rgba(0,0,5,1) 0%, rgba(20,10,0,0.8) 100%);
+        }
+
+        .biology-diagram {
+            width: 300px;
+            height: 300px;
+            border: 2px dashed var(--cyan);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 2rem;
+            position: relative;
+            opacity: 0;
+        }
+
+        .split-alien .biology-diagram {
+            border-color: var(--amber);
+        }
+
+        .morse-code {
+            display: flex;
+            gap: 5px;
+            height: 50px;
+            align-items: flex-end;
+        }
+
+        .morse-bar {
+            width: 10px;
+            background: var(--amber);
+            animation: morsePulse 0.5s infinite alternate;
+        }
+
+        @keyframes morsePulse {
+            0% { height: 10px; opacity: 0.5; }
+            100% { height: 50px; opacity: 1; box-shadow: 0 0 10px var(--amber); }
+        }
+
+        .reveal-text {
+            position: absolute;
+            bottom: 10%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 2rem;
+            color: var(--white);
+            text-align: center;
+            width: 100%;
+            opacity: 0;
+            text-shadow: 0 0 15px rgba(255,255,255,0.5);
+        }
+
+        /* Section 5: The Science */
+        #science-wrapper {
+            overflow-x: hidden;
+            width: 100vw;
+        }
+        
+        #science-container {
+            height: 100vh;
+            width: 400vw; /* 4 panels */
+            display: flex;
+            position: relative;
+        }
+        
+        .science-panel {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4rem;
+        }
+
+        .science-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 3rem;
+            width: 600px;
+            height: 400px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .science-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(0,255,209,0.1) 0%, transparent 70%);
+            animation: rotateBg 10s linear infinite;
+            z-index: -1;
+        }
+
+        @keyframes rotateBg {
+            100% { transform: rotate(360deg); }
+        }
+
+        .chem-equation {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.5rem;
+            color: var(--cyan);
+            text-align: center;
+        }
+
+        /* Section 6: Survival Countdown */
+        #survival {
+            flex-direction: column;
+            background: radial-gradient(circle at center, rgba(20,0,0,0.8) 0%, var(--black) 70%);
+        }
+
+        .clock-container {
+            font-size: 6rem;
+            font-family: 'Orbitron', sans-serif;
+            color: var(--astrophage);
+            text-shadow: 0 0 20px var(--astrophage);
+            margin-bottom: 2rem;
+        }
+
+        .gauges {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .gauge {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 120px;
+        }
+
+        .gauge-circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: 4px solid #333;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .gauge-circle::before {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            right: -4px;
+            bottom: -4px;
+            border-radius: 50%;
+            border: 4px solid transparent;
+            border-top-color: var(--cyan);
+            border-right-color: var(--cyan);
+            transform: rotate(-45deg);
+            transition: transform 1s ease;
+        }
+
+        .gauge-circle.danger::before {
+            border-top-color: #ff3333;
+            border-right-color: #ff3333;
+            animation: pulseDanger 1s infinite alternate;
+        }
+
+        @keyframes pulseDanger {
+            0% { box-shadow: 0 0 10px #ff3333; }
+            100% { box-shadow: 0 0 30px #ff3333; }
+        }
+
+        .heartbeat-svg {
+            width: 300px;
+            height: 100px;
+        }
+
+        .heartbeat-path {
+            fill: none;
+            stroke: var(--cyan);
+            stroke-width: 3;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: dash 3s linear infinite;
+        }
+
+        @keyframes dash {
+            0% { stroke-dashoffset: 1000; }
+            50% { stroke-dashoffset: 0; }
+            100% { stroke-dashoffset: -1000; }
+        }
+
+        /* Section 7: Finale */
+        #finale {
+            background: #000;
+            overflow: hidden;
+            flex-direction: column;
+        }
+
+        .waveform-container {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 200px;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            opacity: 0.2;
+        }
+
+        .wave-bar {
+            width: 4px;
+            background: var(--cyan);
+            border-radius: 2px;
+            transition: height 0.1s ease;
+        }
+
+        .finale-quote {
+            z-index: 10;
+            font-size: 3rem;
+            text-align: center;
+            max-width: 800px;
+            line-height: 1.4;
+            color: var(--white);
+            text-shadow: 0 0 20px rgba(255,255,255,0.5);
+            opacity: 0;
+            transform: translateY(50px);
+        }
+
+        .final-star {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 4px;
+            height: 4px;
+            background: var(--amber);
+            border-radius: 50%;
+            box-shadow: 0 0 20px 5px var(--amber), 0 0 50px 10px var(--amber);
+            opacity: 0;
+            transform: translate(-50%, -50%);
+        }
+
+        /* Interactive Elements for hover cursor */
+        a, button, .interactive {
+            position: relative;
+            z-index: 20;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="cursor"></div>
+
+    <div id="loader">
+        <div class="crawl-container">
+            <div class="crawl-text">
+                MISSION BRIEFING<br><br>
+                Earth is dying. The Sun's luminosity is dropping exponentially. A microscopic alien lifeform we call Astrophage is consuming our star.<br><br>
+                Humanity has pooled all its resources to build one ship: The Hail Mary. Its destination is Tau Ceti, the only nearby star immune to the infection.<br><br>
+                You are Ryland Grace. You are the sole surviving crew member. You must find the answer, and send it back.<br><br>
+                Good luck.
+            </div>
+        </div>
+    </div>
+
+    <canvas id="bg-stars"></canvas>
+    <canvas id="three-canvas"></canvas>
+
+    <main>
+        <!-- Section 1: Hero -->
+        <section id="hero">
+            <div class="eyes-clip"></div>
+            <div class="hero-content">
+                <h1 class="hero-title display-font">WAKE UP</h1>
+                <div class="hero-subtitle display-font" id="typewriter"></div>
+                <button class="cta-btn interactive">INITIATE SEQUENCE</button>
+            </div>
+        </section>
+
+        <!-- Section 1.5: Grace Descends -->
+        <section id="grace-descends">
+            <div class="grace-sticky">
+                <canvas id="astrophage-canvas"></canvas>
+                <div class="grace-vignette"></div>
+                
+                <div class="grace-container">
+                    <div class="tether" id="grace-tether"></div>
+                    <svg class="grace-svg" viewBox="0 0 200 300" id="grace-svg">
+                        <!-- Helmet -->
+                        <path d="M70,50 C70,20 130,20 130,50 C130,80 70,80 70,50 Z" fill="none" stroke="var(--cyan)" stroke-width="4"/>
+                        <!-- Visor -->
+                        <path d="M85,45 C85,35 115,35 115,45 C115,60 85,60 85,45 Z" fill="rgba(0,255,209,0.2)" stroke="var(--cyan)" stroke-width="2"/>
+                        <!-- Body -->
+                        <path d="M75,80 C70,120 70,180 75,220 L125,220 C130,180 130,120 125,80 Z" fill="none" stroke="var(--cyan)" stroke-width="4"/>
+                        <!-- Arms -->
+                        <path d="M75,90 C40,110 30,160 20,180" fill="none" stroke="var(--cyan)" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M125,90 C160,110 170,160 180,180" fill="none" stroke="var(--cyan)" stroke-width="4" stroke-linecap="round"/>
+                        <!-- Legs -->
+                        <path d="M75,220 C60,260 60,300 50,320" fill="none" stroke="var(--cyan)" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M125,220 C140,260 140,300 150,320" fill="none" stroke="var(--cyan)" stroke-width="4" stroke-linecap="round"/>
+                        <!-- Chest Light -->
+                        <circle cx="100" cy="110" r="8" fill="var(--amber)" id="chest-light"/>
+                    </svg>
+                </div>
+
+                <div class="grace-text" id="grace-text-1">The ship grew smaller behind him.</div>
+                <div class="grace-text" id="grace-text-2">Below &mdash; a living ocean of light.</div>
+                <div class="grace-text" id="grace-text-3">It was looking back.</div>
+                
+                <div class="astrophage-glow" id="astrophage-glow"></div>
+            </div>
+        </section>
+
+        <!-- Section 2: Mission -->
+        <section id="mission">
+            <div class="glass-panel" id="mission-panel">
+                <h2>THE THREAT</h2>
+                <div class="data-row">
+                    <span>Solar Luminosity</span>
+                    <span class="data-value">-0.5% / yr</span>
+                </div>
+                <div class="data-row">
+                    <span>Global Temp</span>
+                    <span class="data-value">-12°C</span>
+                </div>
+                <div class="data-row">
+                    <span>Astrophage Growth</span>
+                    <span class="data-value" style="color: red;">Exponential</span>
+                </div>
+                <p style="margin-top: 1rem; color: #ccc;">The sun is infected. A golden line stretches towards Venus, breeding the end of humanity.</p>
+            </div>
+        </section>
+
+        <!-- Section 3: Ship -->
+        <section id="ship">
+            <div class="hotspot-container" id="hotspots">
+                <div class="hotspot" style="top: 30%; left: 60%;">Spin Drive</div>
+                <div class="hotspot" style="top: 50%; left: 20%;">Crew Quarters</div>
+                <div class="hotspot" style="top: 70%; left: 65%;">Science Bay</div>
+            </div>
+        </section>
+
+        <!-- Section 4: Rocky -->
+        <section id="rocky">
+            <div class="split split-human" id="rocky-human">
+                <h2 class="display-font" style="color: var(--cyan); margin-bottom: 2rem;">HUMAN</h2>
+                <div class="biology-diagram">
+                    <svg viewBox="0 0 100 100" width="150" height="150">
+                        <circle cx="50" cy="50" r="40" stroke="var(--cyan)" stroke-width="2" fill="none" stroke-dasharray="5,5"/>
+                        <circle cx="50" cy="50" r="20" stroke="var(--cyan)" stroke-width="1" fill="none"/>
+                        <path d="M50 10 L50 90 M10 50 L90 50" stroke="rgba(0,255,209,0.3)" stroke-width="1"/>
+                    </svg>
+                </div>
+                <p>Carbon-based. Water solvent. Requires 0.2 atm O2. Fragile.</p>
+            </div>
+            <div class="split split-alien" id="rocky-alien">
+                <h2 class="display-font" style="color: var(--amber); margin-bottom: 2rem;">ERIDIAN</h2>
+                <div class="biology-diagram">
+                    <svg viewBox="0 0 100 100" width="150" height="150">
+                        <polygon points="50,10 90,30 90,70 50,90 10,70 10,30" stroke="var(--amber)" stroke-width="2" fill="none"/>
+                        <polygon points="50,30 70,45 70,70 50,85 30,70 30,45" stroke="var(--amber)" stroke-width="1" fill="none" stroke-dasharray="4,4"/>
+                    </svg>
+                </div>
+                <div class="morse-code">
+                    <div class="morse-bar" style="animation-delay: 0s;"></div>
+                    <div class="morse-bar" style="animation-delay: 0.1s;"></div>
+                    <div class="morse-bar" style="animation-delay: 0.2s;"></div>
+                    <div class="morse-bar" style="animation-delay: 0.3s; width: 20px;"></div>
+                    <div class="morse-bar" style="animation-delay: 0.1s;"></div>
+                </div>
+            </div>
+            <div class="reveal-text display-font">"It spoke. Not in words. In music."</div>
+        </section>
+
+        <!-- Section 5: The Science (Horizontal Scroll wrapper) -->
+        <div id="science-wrapper">
+            <div id="science-container">
+                <section class="science-panel">
+                    <div class="science-card">
+                        <h3 class="display-font" style="color: var(--astrophage);">ASTROPHAGE</h3>
+                        <div class="chem-equation">
+                            E = mc²<br>
+                            <span style="font-size: 0.8rem; color: #fff;">100% Mass-to-Energy Conversion</span>
+                        </div>
+                        <p>Stores energy as neutrino radiation. Surface temperature: 96.4°C.</p>
+                    </div>
+                </section>
+                <section class="science-panel">
+                    <div class="science-card" style="border-color: var(--amber);">
+                        <h3 class="display-font" style="color: var(--amber);">XENONITE</h3>
+                        <div style="text-align: center; font-size: 3rem; color: var(--amber);">Xe<sub style="font-size: 1rem;">n</sub></div>
+                        <p>Incredibly strong, transparent material created by Eridians. Impervious to almost all elements.</p>
+                    </div>
+                </section>
+                <section class="science-panel">
+                    <div class="science-card" style="border-color: var(--cyan);">
+                        <h3 class="display-font" style="color: var(--cyan);">TAU CETI</h3>
+                        <div style="display:flex; justify-content:space-around;">
+                            <div>Distance:<br><span style="color:var(--white);">11.9 ly</span></div>
+                            <div>Status:<br><span style="color:var(--white);">Uninfected</span></div>
+                        </div>
+                        <p>The only nearby star resisting the Astrophage infection. The answer is here.</p>
+                    </div>
+                </section>
+                <section class="science-panel">
+                    <div class="science-card">
+                        <h3 class="display-font" style="color: var(--white);">TAUMOEBA</h3>
+                        <div class="chem-equation">
+                            Predator Organism<br>
+                            <span style="font-size: 0.8rem; color: #fff;">Nitrogen resistant strain required</span>
+                        </div>
+                        <p>Microscopic lifeform native to Adrian that consumes Astrophage.</p>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Section 6: Survival Countdown -->
+        <section id="survival">
+            <h2 class="display-font" style="color: #fff; margin-bottom: 2rem;">MISSION CLOCK</h2>
+            <div class="clock-container" id="clock">00:00:00:00</div>
+            
+            <div class="gauges">
+                <div class="gauge">
+                    <div class="gauge-circle" id="gauge-o2">
+                        <span style="font-family: 'Orbitron'; color: var(--cyan);">20%</span>
+                    </div>
+                    <span class="display-font" style="font-size: 0.8rem;">O2 Level</span>
+                </div>
+                <div class="gauge">
+                    <div class="gauge-circle danger" id="gauge-temp">
+                        <span style="font-family: 'Orbitron'; color: #ff3333;">-30°C</span>
+                    </div>
+                    <span class="display-font" style="font-size: 0.8rem;">Hull Temp</span>
+                </div>
+                <div class="gauge">
+                    <div class="gauge-circle" id="gauge-power">
+                        <span style="font-family: 'Orbitron'; color: var(--cyan);">98%</span>
+                    </div>
+                    <span class="display-font" style="font-size: 0.8rem;">Power</span>
+                </div>
+            </div>
+
+            <svg class="heartbeat-svg" viewBox="0 0 300 100">
+                <path class="heartbeat-path" d="M0 50 L50 50 L60 20 L75 90 L90 50 L140 50 L150 20 L165 90 L180 50 L230 50 L240 20 L255 90 L270 50 L300 50"></path>
+            </svg>
+        </section>
+
+        <!-- Section 7: Finale -->
+        <section id="finale">
+            <div class="waveform-container" id="waveform">
+                <!-- Generated by JS -->
+            </div>
+            <div class="finale-quote display-font">
+                "Two people, billions of miles apart.<br>The same love of science.<br>The same will to live."
+            </div>
+            <div class="final-star" id="final-star"></div>
+        </section>
+    </main>
+
+    <script>
+        // --- CUSTOM CURSOR ---
+        const cursor = document.getElementById('cursor');
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+        });
+
+        const interactives = document.querySelectorAll('.interactive');
+        interactives.forEach(el => {
+            el.addEventListener('mouseenter', () => cursor.classList.add('hovered'));
+            el.addEventListener('mouseleave', () => cursor.classList.remove('hovered'));
+        });
+
+        // --- BACKGROUND STARS (Canvas 2D) ---
+        const canvasStars = document.getElementById('bg-stars');
+        const ctxStars = canvasStars.getContext('2d');
+        let width = canvasStars.width = window.innerWidth;
+        let height = canvasStars.height = window.innerHeight;
+        let stars = [];
+
+        for (let i = 0; i < 400; i++) {
+            stars.push({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                radius: Math.random() * 1.5,
+                speed: Math.random() * 0.5,
+                depth: Math.random()
+            });
+        }
+
+        function drawStars() {
+            ctxStars.clearRect(0, 0, width, height);
+            ctxStars.fillStyle = '#E8F4FD';
+            
+            // Scroll offset
+            const scrollY = window.scrollY;
+
+            stars.forEach(star => {
+                ctxStars.globalAlpha = star.depth;
+                ctxStars.beginPath();
+                // Parallax effect based on depth
+                let yPos = (star.y - scrollY * star.speed) % height;
+                if (yPos < 0) yPos += height;
+                
+                ctxStars.arc(star.x, yPos, star.radius, 0, Math.PI * 2);
+                ctxStars.fill();
+            });
+            requestAnimationFrame(drawStars);
+        }
+        drawStars();
+
+        window.addEventListener('resize', () => {
+            width = canvasStars.width = window.innerWidth;
+            height = canvasStars.height = window.innerHeight;
+            if(renderer) {
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+            }
+        });
+
+        // --- GRACE DESCENDS (Canvas Particle System & Scroll Logic) ---
+        const astroCanvas = document.getElementById('astrophage-canvas');
+        const astroCtx = astroCanvas.getContext('2d');
+        let aw = astroCanvas.width = window.innerWidth;
+        let ah = astroCanvas.height = window.innerHeight;
+
+        const descentParticles = [];
+        for (let i = 0; i < 300; i++) {
+            descentParticles.push({
+                x: Math.random() * aw,
+                y: ah + Math.random() * ah, // Start below screen
+                baseY: ah + Math.random() * ah,
+                radius: Math.random() * 8 + 4,
+                hue: 20 + Math.random() * 20, // Orange-gold range (20-40)
+                speed: Math.random() * 2 + 1,
+                pulseSpeed: 0.02 + Math.random() * 0.03,
+                pulsePhase: Math.random() * Math.PI * 2
+            });
+        }
+
+        let graceProgress = 0;
+        
+        function drawDescentParticles() {
+            astroCtx.clearRect(0, 0, aw, ah);
+            
+            if (graceProgress > 0) {
+                let swarmRise = 0;
+                if (graceProgress > 0.45) {
+                    swarmRise = (graceProgress - 0.45) / 0.55 * ah * 1.5;
+                }
+
+                descentParticles.forEach(p => {
+                    p.pulsePhase += p.pulseSpeed;
+                    const currentRadius = p.radius + Math.sin(p.pulsePhase) * 2;
+                    const alpha = 0.4 + Math.sin(p.pulsePhase) * 0.3;
+
+                    p.y = p.baseY - swarmRise - (p.speed * graceProgress * 200);
+
+                    const grad = astroCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, currentRadius * 3);
+                    grad.addColorStop(0, `hsla(${p.hue}, 100%, 60%, ${alpha})`);
+                    grad.addColorStop(1, `hsla(${p.hue}, 100%, 60%, 0)`);
+
+                    astroCtx.fillStyle = grad;
+                    astroCtx.beginPath();
+                    astroCtx.arc(p.x, p.y, currentRadius * 3, 0, Math.PI * 2);
+                    astroCtx.fill();
+                });
+            }
+            requestAnimationFrame(drawDescentParticles);
+        }
+        drawDescentParticles();
+
+        window.addEventListener('resize', () => {
+            aw = astroCanvas.width = window.innerWidth;
+            ah = astroCanvas.height = window.innerHeight;
+        });
+
+        // Grace GSAP triggers setup is delayed slightly to ensure GSAP is loaded
+        setTimeout(() => {
+            ScrollTrigger.create({
+                trigger: "#grace-descends",
+                start: "top top",
+                end: "bottom bottom",
+                scrub: true,
+                onUpdate: self => {
+                    graceProgress = self.progress;
+
+                    const svg = document.getElementById('grace-svg');
+                    const tether = document.getElementById('grace-tether');
+                    const glow = document.getElementById('astrophage-glow');
+                    const vignette = document.querySelector('.grace-vignette');
+                    const text1 = document.getElementById('grace-text-1');
+                    const text2 = document.getElementById('grace-text-2');
+                    const text3 = document.getElementById('grace-text-3');
+
+                    // 0-15%: Fade in silhouette
+                    if (graceProgress <= 0.15) {
+                        const p = graceProgress / 0.15;
+                        svg.style.opacity = p;
+                        tether.style.height = `${p * 50}px`;
+                        tether.style.opacity = p;
+                    } else {
+                        svg.style.opacity = 1;
+                    }
+
+                    // 15-45%: Drift downward
+                    if (graceProgress > 0.15 && graceProgress <= 0.45) {
+                        const p = (graceProgress - 0.15) / 0.30;
+                        svg.style.transform = `translateY(${p * 200}px) rotate(${Math.sin(p * Math.PI) * 10}deg)`;
+                        tether.style.height = `${50 + p * 200}px`;
+                        
+                        if (p < 0.2) { text1.style.opacity = p / 0.2; text1.style.transform = `translate(-50%, ${30 - (p/0.2)*30}px)`; }
+                        else if (p > 0.8) { text1.style.opacity = 1 - (p-0.8)/0.2; }
+                        else { text1.style.opacity = 1; text1.style.transform = `translate(-50%, 0)`; }
+                    } else {
+                        text1.style.opacity = 0;
+                    }
+
+                    // 45-65%: Astrophage starts rising
+                    if (graceProgress > 0.45 && graceProgress <= 0.65) {
+                        const p = (graceProgress - 0.45) / 0.20;
+                        svg.style.transform = `translateY(${200 + p * 100}px) rotate(${Math.sin((1+p) * Math.PI) * 10}deg)`;
+                        tether.style.height = `${250 + p * 100}px`;
+                        glow.style.opacity = p * 0.5;
+                        glow.style.bottom = `${-50 + p * 20}vh`;
+
+                        if (p < 0.2) { text2.style.opacity = p / 0.2; text2.style.transform = `translate(-50%, ${30 - (p/0.2)*30}px)`; }
+                        else if (p > 0.8) { text2.style.opacity = 1 - (p-0.8)/0.2; }
+                        else { text2.style.opacity = 1; text2.style.transform = `translate(-50%, 0)`; }
+                    } else {
+                        text2.style.opacity = 0;
+                    }
+
+                    // 65-80%: Tether snaps, vignette bleeds in
+                    if (graceProgress > 0.65 && graceProgress <= 0.80) {
+                        const p = (graceProgress - 0.65) / 0.15;
+                        svg.style.transform = `translateY(${300 + p * 150}px) rotate(${Math.sin((2+p) * Math.PI) * 15}deg)`;
+                        tether.style.opacity = 1 - p; 
+                        glow.style.opacity = 0.5 + p * 0.3;
+                        glow.style.bottom = `${-30 + p * 15}vh`;
+                        vignette.style.boxShadow = `inset 0 0 ${p * 200}px ${p * 50}px rgba(255, 107, 26, ${p})`;
+                    }
+
+                    // 80-100%: Screen engulfed, Final text
+                    if (graceProgress > 0.80) {
+                        const p = (graceProgress - 0.80) / 0.20;
+                        svg.style.transform = `translateY(${450 + p * 50}px) rotate(${Math.sin((3+p) * Math.PI) * 10}deg)`;
+                        tether.style.opacity = 0;
+                        glow.style.opacity = 0.8 + p * 0.2;
+                        glow.style.bottom = `${-15 + p * 25}vh`;
+                        vignette.style.boxShadow = `inset 0 0 200px 50px rgba(255, 107, 26, 1)`;
+
+                        svg.style.opacity = 1 - p;
+
+                        text3.style.opacity = p;
+                        text3.style.transform = `translate(-50%, ${30 - p*30}px)`;
+
+                        if (graceProgress > 0.95) {
+                            const fadeP = (graceProgress - 0.95) / 0.05;
+                            glow.style.opacity = 1 - fadeP;
+                            vignette.style.opacity = 1 - fadeP;
+                            astroCanvas.style.opacity = 1 - fadeP;
+                            text3.style.opacity = 1 - fadeP;
+                        } else {
+                            vignette.style.opacity = 1;
+                            astroCanvas.style.opacity = 1;
+                        }
+                    } else {
+                        text3.style.opacity = 0;
+                    }
+                    
+                    if (graceProgress < 0.65) {
+                        vignette.style.boxShadow = `inset 0 0 0px 0px rgba(255, 107, 26, 0)`;
+                    }
+                    if (graceProgress < 0.45) {
+                        glow.style.opacity = 0;
+                    }
+                }
+            });
+        }, 100);
+
+        // --- THREE.JS SETUP ---
+        const threeCanvas = document.getElementById('three-canvas');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        // Lights
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.2);
+        scene.add(ambientLight);
+        const pointLight = new THREE.PointLight(0xffb347, 2, 100);
+        pointLight.position.set(0, 0, 0);
+        scene.add(pointLight);
+
+        // Group 1: Solar System (Mission Section)
+        const solarGroup = new THREE.Group();
+        solarGroup.position.set(0, -10, -20);
+        
+        const sunGeo = new THREE.SphereGeometry(3, 32, 32);
+        const sunMat = new THREE.MeshBasicMaterial({ color: 0xffddaa, wireframe: true });
+        const sun = new THREE.Mesh(sunGeo, sunMat);
+        solarGroup.add(sun);
+
+        // Astrophage particles around Sun
+        const astroGeo = new THREE.BufferGeometry();
+        const astroCount = 2000;
+        const astroPos = new Float32Array(astroCount * 3);
+        for(let i=0; i<astroCount*3; i+=3) {
+            const r = 3 + Math.random() * 2;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(Math.random() * 2 - 1);
+            astroPos[i] = r * Math.sin(phi) * Math.cos(theta);
+            astroPos[i+1] = r * Math.sin(phi) * Math.sin(theta);
+            astroPos[i+2] = r * Math.cos(phi);
+        }
+        astroGeo.setAttribute('position', new THREE.BufferAttribute(astroPos, 3));
+        const astroMat = new THREE.PointsMaterial({ color: 0xff6b1a, size: 0.05 });
+        const astrophageCloud = new THREE.Points(astroGeo, astroMat);
+        solarGroup.add(astrophageCloud);
+        scene.add(solarGroup);
+
+        // Group 2: Hail Mary Ship Procedural
+        const shipGroup = new THREE.Group();
+        shipGroup.position.set(20, -30, -15);
+
+        // Central Hull
+        const hullGeo = new THREE.CylinderGeometry(0.5, 0.5, 10, 16);
+        const shipMat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.8, roughness: 0.2 });
+        const hull = new THREE.Mesh(hullGeo, shipMat);
+        hull.rotation.z = Math.PI / 2;
+        shipGroup.add(hull);
+
+        // Centrifuges
+        const armGeo = new THREE.CylinderGeometry(0.1, 0.1, 6, 8);
+        const armMat = new THREE.MeshStandardMaterial({ color: 0x555555 });
+        const arm1 = new THREE.Mesh(armGeo, armMat);
+        const arm2 = new THREE.Mesh(armGeo, armMat);
+        arm2.rotation.x = Math.PI / 2;
+        
+        const cabinGeo = new THREE.BoxGeometry(1.5, 1.5, 1.5);
+        const cabinMat = new THREE.MeshStandardMaterial({ color: 0xdddddd, emissive: 0x00ffd1, emissiveIntensity: 0.1 });
+        const cabin1 = new THREE.Mesh(cabinGeo, cabinMat);
+        cabin1.position.y = 3;
+        const cabin2 = new THREE.Mesh(cabinGeo, cabinMat);
+        cabin2.position.y = -3;
+        
+        arm1.add(cabin1);
+        arm1.add(cabin2);
+        shipGroup.add(arm1);
+
+        scene.add(shipGroup);
+
+        camera.position.z = 10;
+
+        function animateThree() {
+            requestAnimationFrame(animateThree);
+            
+            // Solar System anim
+            sun.rotation.y += 0.005;
+            astrophageCloud.rotation.y -= 0.01;
+            astrophageCloud.rotation.z += 0.002;
+
+            // Ship Anim
+            arm1.rotation.z += 0.02; // Centrifuge spin
+            shipGroup.rotation.y += 0.001;
+
+            renderer.render(scene, camera);
+        }
+        animateThree();
+
+        // --- GSAP ANIMATIONS & SCROLLTRIGGERS ---
+        gsap.registerPlugin(ScrollTrigger);
+
+        // Loader Sequence
+        setTimeout(() => {
+            gsap.to('#loader', {
+                opacity: 0,
+                duration: 2,
+                ease: "power2.inOut",
+                onComplete: () => {
+                    document.getElementById('loader').style.display = 'none';
+                    initHeroSequence();
+                }
+            });
+        }, 8000); // Wait for crawl
+
+        function initHeroSequence() {
+            const tl = gsap.timeline();
+            
+            // Eyes opening effect
+            tl.to('.eyes-clip', {
+                clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 100%)',
+                duration: 2,
+                ease: "power3.inOut"
+            })
+            .to('.hero-content', {
+                opacity: 1,
+                duration: 1
+            }, "-=0.5");
+
+            // Typewriter effect
+            const text = "My name is Ryland Grace. I'm the only one left.";
+            const target = document.getElementById('typewriter');
+            let i = 0;
+            function typeWriter() {
+                if (i < text.length) {
+                    target.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(typeWriter, 50);
+                }
+            }
+            setTimeout(typeWriter, 2500);
+        }
+
+        // Three.js Camera Scroll Animations
+        ScrollTrigger.create({
+            trigger: "#mission",
+            start: "top center",
+            end: "bottom center",
+            scrub: 1,
+            onUpdate: self => {
+                camera.position.y = gsap.utils.interpolate(0, -10, self.progress);
+                camera.position.z = gsap.utils.interpolate(10, 5, self.progress);
+                solarGroup.rotation.x = self.progress * Math.PI;
+            }
+        });
+
+        ScrollTrigger.create({
+            trigger: "#ship",
+            start: "top center",
+            end: "bottom center",
+            scrub: 1,
+            onUpdate: self => {
+                camera.position.x = gsap.utils.interpolate(0, 15, self.progress);
+                camera.position.y = gsap.utils.interpolate(-10, -30, self.progress);
+                camera.position.z = gsap.utils.interpolate(5, 5, self.progress);
+                shipGroup.rotation.y = self.progress * Math.PI * 2;
+            }
+        });
+
+        // HTML Elements Animations
+        gsap.to('#mission-panel', {
+            scrollTrigger: {
+                trigger: '#mission',
+                start: "top center",
+                end: "center center",
+                scrub: 1
+            },
+            x: 0,
+            opacity: 1
+        });
+
+        gsap.to('.hotspot', {
+            scrollTrigger: {
+                trigger: '#ship',
+                start: "center center",
+            },
+            opacity: 1,
+            y: 0,
+            duration: 0.5,
+            stagger: 0.2
+        });
+
+        // Rocky Split Screen
+        const rockyTl = gsap.timeline({
+            scrollTrigger: {
+                trigger: '#rocky',
+                start: "top 80%",
+                end: "bottom 80%",
+                scrub: 1
+            }
+        });
+        rockyTl.to('.biology-diagram', { opacity: 1, duration: 1 })
+               .to('.reveal-text', { opacity: 1, y: -50, duration: 1 });
+
+        // Science Horizontal Scroll
+        const sciencePanels = gsap.utils.toArray('.science-panel');
+        gsap.to(sciencePanels, {
+            xPercent: -100 * (sciencePanels.length - 1),
+            ease: "none",
+            scrollTrigger: {
+                trigger: "#science-wrapper",
+                pin: true,
+                scrub: 1,
+                snap: 1 / (sciencePanels.length - 1),
+                end: () => "+=" + document.querySelector("#science-wrapper").offsetWidth
+            }
+        });
+
+        // Finale Waveform & Star
+        const waveContainer = document.getElementById('waveform');
+        for(let i=0; i<100; i++) {
+            const bar = document.createElement('div');
+            bar.className = 'wave-bar';
+            bar.style.height = (Math.random() * 50 + 10) + 'px';
+            waveContainer.appendChild(bar);
+        }
+
+        const finaleTl = gsap.timeline({
+            scrollTrigger: {
+                trigger: '#finale',
+                start: "top center",
+                end: "bottom bottom",
+                scrub: 1
+            }
+        });
+
+        finaleTl.to('.finale-quote', { opacity: 1, y: 0, duration: 1 })
+                .to('.finale-quote', { opacity: 0, duration: 1, delay: 1 })
+                .to('.waveform-container', { opacity: 0, duration: 1 }, "-=1")
+                .to('#final-star', { opacity: 1, duration: 1 });
+
+        // --- SURVIVAL CLOCK LOGIC ---
+        function updateClock() {
+            const now = new Date().getTime();
+            const start = new Date(2021, 4, 4).getTime(); // Arbitrary past date
+            const diff = now - start;
+            
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const secs = Math.floor((diff % (1000 * 60)) / 1000);
+
+            document.getElementById('clock').innerText = 
+                `${days.toString().padStart(3, '0')}:${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+        setInterval(updateClock, 1000);
+
+    </script>
+</body>
+</html>
